@@ -157,6 +157,19 @@ function lerInteiro(string $campo, int $minimo, int $maximo): int
     return $valor;
 }
 
+/** Data YYYY-MM-DD da URL (já validada, inclusive dia/mês existentes). */
+function lerData(string $campo): string
+{
+    $texto = lerTexto($campo);
+    $data = DateTime::createFromFormat('!Y-m-d', $texto);
+
+    if (!$data || $data->format('Y-m-d') !== $texto) {
+        erroParametro("$campo deve ser uma data válida no formato YYYY-MM-DD.");
+    }
+
+    return $texto;
+}
+
 function erroParametro(string $mensagem): void
 {
     responder(400, [

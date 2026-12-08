@@ -67,6 +67,7 @@ Por exemplo: um serviço de R$ 10.000,00 com alíquota de 2% gera R$ 200,00 de I
 | 📊 | **Painel (dashboard)** | Indicadores e séries mensais prontos para gráficos |
 | 🕓 | **Histórico** | Consulta paginada das importações, com filtros e detalhes |
 | 📤 | **Exportação fiscal** | Gera o TXT no layout SIGISSWEB 2.0 (Santa Bárbara d'Oeste), individual ou em lote (ZIP) |
+| 📑 | **Relatório de notas** | Notas por data de emissão, importação ou exportação, com totais por competência e situação de exportação (cada exportação fica registrada) |
 | 📚 | **Documentação interativa** | Swagger UI para testar todos os endpoints pelo navegador |
 
 ---
@@ -113,7 +114,7 @@ mysql -u root -p < BancoDeDados.sql
 
 Isso cria o banco `sistema` com todas as tabelas.
 
-> Já tinha o banco de uma versão anterior? Faça backup e rode as migrações da pasta [`migracoes/`](migracoes/) em ordem (`001` → `004`), uma única vez cada.
+> Já tinha o banco de uma versão anterior? Faça backup e rode as migrações da pasta [`migracoes/`](migracoes/) em ordem (`001` → `005`), uma única vez cada.
 
 **3. Configure a conexão**
 
@@ -292,6 +293,8 @@ erDiagram
     prestadores ||--o{ notas : emite
     tomadores ||--o{ notas : recebe
     servicos ||--o{ notas : classifica
+    empresas ||--o{ exportacoes : gera
+    exportacoes ||--o{ exportacao_notas : contem
 ```
 
 | Tabela | Para que serve |
@@ -304,6 +307,7 @@ erDiagram
 | `servicos` | Regras da LC 116: descrição, NBS, cClassTrib e alíquota |
 | `notas` | As notas fiscais com o ISS calculado |
 | `erros_importacao` | Cada linha rejeitada e o motivo |
+| `exportacoes` / `exportacao_notas` | Cada arquivo gerado para a prefeitura e a cópia das notas como foram exportadas (base do relatório) |
 
 ---
 
@@ -343,6 +347,7 @@ Todas as rotas marcadas como **logado** ou **ADMIN** exigem o cabeçalho `Author
 | `GET` | `/src/api/dashboard.php?meses={n}` | logado | Indicadores e série mensal para o painel |
 | `GET` | `/src/api/exportar-iss.php?id={id}` | logado | TXT de uma nota para a prefeitura |
 | `POST` | `/src/api/exportar-iss-lote.php` | logado | Exporta várias notas (TXT ou ZIP) |
+| `GET` | `/src/api/relatorio-notas.php?base=&data_inicio=&data_fim=` | logado | Relatório das notas por data de emissão, importação ou exportação |
 | `GET` `POST` `PUT` `DELETE` | `/src/api/empresas.php` | ADMIN | Cadastro de empresas |
 | `GET` `POST` `PUT` `DELETE` | `/src/api/usuarios.php` | ADMIN | Cadastro de usuários |
 | `GET` | `/src/api/docs.html` | público | Documentação interativa (Swagger UI) |

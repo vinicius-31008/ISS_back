@@ -31,6 +31,7 @@ require __DIR__ . '/../backend/Autenticacao.php';
 require __DIR__ . '/../backend/Cadastro.php';
 require __DIR__ . '/../backend/ZipSimples.php';
 require __DIR__ . '/../backend/ExportadorIssSantaBarbara.php';
+require __DIR__ . '/../backend/RegistroExportacoes.php';
 
 const MAXIMO_NOTAS_LOTE = 500;
 
@@ -69,6 +70,18 @@ if (isset($exportacao['erros'])) {
         'erros' => $exportacao['erros']
     ]);
 }
+
+// Base do relatório por data de exportação (relatorio-notas.php).
+(new RegistroExportacoes($con))->registrar(
+    $sessao['empresa']['id'],
+    $sessao['usuario']['id'],
+    $ids,
+    $exportacao['arquivo'],
+    $exportacao['arquivos'],
+    $regime,
+    $retencao,
+    $homologacao
+);
 
 header('Content-Type: ' . $exportacao['tipo']);
 header('Content-Disposition: attachment; filename="' . $exportacao['arquivo'] . '"');

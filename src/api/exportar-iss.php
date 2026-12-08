@@ -21,6 +21,7 @@ require __DIR__ . '/../conexao.php';
 require __DIR__ . '/../backend/Autenticacao.php';
 require __DIR__ . '/../backend/Cadastro.php';
 require __DIR__ . '/../backend/ExportadorIssSantaBarbara.php';
+require __DIR__ . '/../backend/RegistroExportacoes.php';
 
 $sessao = (new Autenticacao($con))->usuarioDoToken(Autenticacao::tokenDaRequisicao());
 
@@ -53,6 +54,18 @@ if ($exportacao === null) {
         'mensagem' => "Nota $id não encontrada."
     ]);
 }
+
+// Base do relatório por data de exportação (relatorio-notas.php).
+(new RegistroExportacoes($con))->registrar(
+    $sessao['empresa']['id'],
+    $sessao['usuario']['id'],
+    [$id],
+    $exportacao['arquivo'],
+    1,
+    $regime,
+    $retencao,
+    $homologacao
+);
 
 header('Content-Type: text/plain; charset=windows-1252');
 header('Content-Disposition: attachment; filename="' . $exportacao['arquivo'] . '"');

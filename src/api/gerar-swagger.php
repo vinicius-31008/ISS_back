@@ -46,6 +46,10 @@ $openapi = [
             'description' => 'Arquivos de entrega da obrigação fiscal à prefeitura'
         ],
         [
+            'name' => 'Relatórios',
+            'description' => 'Consultas consolidadas sobre as notas exportadas'
+        ],
+        [
             'name' => 'Empresas',
             'description' => 'CRUD de empresas (somente perfil ADMIN). DELETE desativa: importações e notas são mantidas.'
         ],
@@ -566,6 +570,87 @@ $openapi = [
                                 'schema' => ['$ref' => '#/components/schemas/RespostaErro']
                             ]
                         ]
+                    ]
+                ]
+            ]
+        ],
+        '/src/api/relatorio-notas.php' => [
+            'get' => [
+                'tags' => ['Relatórios'],
+                'summary' => 'Relatório das notas fiscais em um período',
+                'security' => [['bearerAuth' => []]],
+                'description' => 'Notas da empresa do usuário cuja data escolhida em `base` cai entre `data_inicio` e `data_fim` (inclusivas, no máximo 366 dias): '
+                    . '`emissao` = data de emissão; `importacao` = data da importação mais recente da nota; '
+                    . '`exportacao` = data da exportação ao SIGISSWEB, com os valores do momento da exportação (só exportações registradas a partir da migração 005). '
+                    . 'Cada nota aparece uma vez, com `exportacao` = { quantidade, oficial, ultima_em }; uma nota conta como exportada quando tem ao menos uma exportação oficial. '
+                    . '`exportacoes` (arquivos gerados) só vem preenchido na base `exportacao`.',
+                'parameters' => [
+                    [
+                        'name' => 'base',
+                        'in' => 'query',
+                        'required' => false,
+                        'description' => 'Data usada no período (padrão emissao).',
+                        'schema' => ['type' => 'string', 'enum' => ['emissao', 'importacao', 'exportacao']]
+                    ],
+                    [
+                        'name' => 'filtro',
+                        'in' => 'query',
+                        'required' => false,
+                        'description' => 'Bases emissao/importacao: todas (padrão) | exportadas | nao_exportadas. Base exportacao: oficiais (padrão) | homologacao | todas.',
+                        'schema' => ['type' => 'string', 'enum' => ['todas', 'exportadas', 'nao_exportadas', 'oficiais', 'homologacao']]
+                    ],
+                    [
+                        'name' => 'data_inicio',
+                        'in' => 'query',
+                        'required' => true,
+                        'schema' => ['type' => 'string', 'format' => 'date']
+                    ],
+                    [
+                        'name' => 'data_fim',
+                        'in' => 'query',
+                        'required' => true,
+                        'schema' => ['type' => 'string', 'format' => 'date']
+                    ]
+                ],
+                'responses' => [
+                    '200' => [
+                        'description' => 'Relatório do período',
+                        'content' => [
+                            'application/json' => [
+                                'schema' => [
+                                    'type' => 'object',
+                                    'properties' => [
+                                        'sucesso' => ['type' => 'boolean', 'example' => true],
+                                        'dados' => [
+                                            'type' => 'object',
+                                            'properties' => [
+                                                'base' => ['type' => 'string', 'example' => 'emissao'],
+                                                'filtro' => ['type' => 'string', 'example' => 'todas'],
+                                                'periodo' => ['type' => 'object', 'example' => ['data_inicio' => '2026-08-01', 'data_fim' => '2026-08-31']],
+                                                'exportacoes_registradas' => ['type' => 'integer', 'example' => 4],
+                                                'resumo' => ['type' => 'object', 'example' => [
+                                                    'notas' => 3, 'valor_servico' => 3400.0, 'valor_iss' => 170.0,
+                                                    'exportadas' => 2, 'nao_exportadas' => 1, 'arquivos' => 0
+                                                ]],
+                                                'por_competencia' => ['type' => 'array', 'items' => ['type' => 'object', 'example' => [
+                                                    'competencia' => '2026-08', 'notas' => 2, 'valor_servico' => 3000.0, 'valor_iss' => 150.0
+                                                ]]],
+                                                'exportacoes' => ['type' => 'array', 'items' => ['type' => 'object']],
+                                                'notas' => ['type' => 'array', 'items' => ['type' => 'object']]
+                                            ]
+                                        ]
+                                    ]
+                                ]
+                            ]
+                        ]
+                    ],
+                    '400' => [
+                        'description' => 'Período ausente, inválido ou maior que 366 dias',
+                        'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/RespostaErro']]]
+                    ],
+                    '401' => [
+                        'description' => 'Token ausente ou inválido',
+                        'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/RespostaErro']]]
                     ]
                 ]
             ]
